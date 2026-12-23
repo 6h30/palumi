@@ -1,0 +1,15 @@
+{
+  "name": "Nhà nhỏ có bạn",
+  "short_name": "Nhà nhỏ",
+  "description": "Game nuôi pet cục bộ, chơi được không cần tài khoản.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5E8D2",
+  "theme_color": "#F5E8D2",
+  "lang": "vi",
+  "icons": [
+    { "src": "art/pets/02-teal-cat.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
