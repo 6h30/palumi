@@ -37,9 +37,11 @@ const BackRow = ({ onBack, title }: { onBack: () => void; title: string }) => {
 type ShopTab = "food" | "home" | "outfits";
 
 export function ShopScreen(props: ScreenProps) {
-  const { save, act, busy, notify, now, go } = props;
+  const { save, act, busy, notify, now, go, activePetId } = props;
   const { tr } = useLang();
   const [tab, setTab] = useState<ShopTab>("food");
+  // Bé đang chọn để thử và mặc trang phục.
+  const dressPet = save.pets.find((p) => p.id === (activePetId ?? save.companionId)) ?? save.pets[0];
   const [gemAmount, setGemAmount] = useState(1);
 
   const buy = async (job: () => Promise<{ ok: boolean } | null>, label: string) => {
@@ -128,22 +130,63 @@ export function ShopScreen(props: ScreenProps) {
       )}
 
       {tab === "outfits" && (
-        <ItemGrid
-          items={accessories}
-          owned={(id) => save.inventory[id] ?? 0}
-          render={(item) => (
-            <Button
-              variant="primary"
-              block
-              disabled={busy || (save.inventory[item.id] ?? 0) > 0}
-              onClick={() =>
-                void buy(() => act((s, at) => buyItem(s, at, item.id, 1, requestKey("buy", item.id, now))), tr(`Bought ${item.name.en}.`, `Đã mua ${item.name.vi}.`))
-              }
-            >
-              {(save.inventory[item.id] ?? 0) > 0 ? tr("Owned", "Đã sở hữu") : tr(`Buy · ${fmt(item.coinPrice)}`, `Mua · ${fmt(item.coinPrice)}`)}
-            </Button>
+        <div className="stack-lg">
+          {dressPet ? (
+            <p className="note">
+              {tr(`Trying on for ${dressPet.name}. Buying an outfit puts it on straight away.`, `Đang thử cho ${dressPet.name}. Mua xong sẽ mặc luôn.`)}
+            </p>
+          ) : (
+            <p className="note">{tr("Adopt a pal first to try outfits.", "Nhận nuôi một bé để thử trang phục.")}</p>
           )}
-        />
+          <ItemGrid
+            items={accessories}
+            owned={(id) => save.inventory[id] ?? 0}
+            render={(item) => {
+              const owned = (save.inventory[item.id] ?? 0) > 0;
+              const worn = dressPet?.accessories.includes(item.id) ?? false;
+              if (!owned) {
+                return (
+                  <Button
+                    variant="primary"
+                    block
+                    disabled={busy || !dressPet}
+                    onClick={() => {
+                      if (!dressPet) return;
+                      const petId = dressPet.id;
+                      void (async () => {
+                        const bought = await act((s, at) => buyItem(s, at, item.id, 1, requestKey("buy", item.id, now)));
+                        if (!bought?.ok) return;
+                        const put = await act((s, at) => equipAccessory(s, at, petId, item.id));
+                        notify(
+                          put?.ok
+                            ? tr(`${item.name.en} bought and on ${dressPet.name}.`, `Đã mua ${item.name.vi}, ${dressPet.name} đã mặc.`)
+                            : tr(`Bought ${item.name.en}.`, `Đã mua ${item.name.vi}.`),
+                        );
+                      })();
+                    }}
+                  >
+                    {tr(`Buy & wear · ${fmt(item.coinPrice)}`, `Mua và mặc · ${fmt(item.coinPrice)}`)}
+                  </Button>
+                );
+              }
+              return (
+                <Button
+                  variant={worn ? "soft" : "primary"}
+                  block
+                  disabled={busy || !dressPet}
+                  onClick={() => {
+                    if (!dressPet) return;
+                    void act((s, at) => equipAccessory(s, at, dressPet.id, worn ? null : item.id)).then((out) => {
+                      if (out?.ok) notify(worn ? tr("Outfit removed.", "Đã tháo phụ kiện.") : tr("Outfit on.", "Đã mặc phụ kiện."));
+                    });
+                  }}
+                >
+                  {worn ? tr("Wearing · take off", "Đang mặc · tháo ra") : tr("Wear", "Mặc")}
+                </Button>
+              );
+            }}
+          />
+        </div>
       )}
 
       <Panel

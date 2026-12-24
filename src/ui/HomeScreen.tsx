@@ -1,5 +1,5 @@
 ﻿import { useMemo } from "react";
-import { ROOMS, SPECIES_BY_ID } from "../config/catalog";
+import { ITEMS_BY_ID, ROOMS, SPECIES_BY_ID } from "../config/catalog";
 import { cleanPoop, feedPet, greetingFor, isAsleep, visitPlace } from "../game/engine";
 import { dayKey, formatClock } from "../game/time";
 import { useLang } from "../i18n/LangContext";
@@ -97,6 +97,9 @@ export function HomeScreen(props: ScreenProps) {
             {species.name[lang]} · {pet.adultAt ? tr("Grown up", "Đã trưởng thành") : tr(`Care day ${pet.careDays.length}/3`, `Ngày chăm sóc ${pet.careDays.length}/3`)} ·{" "}
             {asleep ? tr("Sleeping", "Đang ngủ") : tr("Awake", "Đang thức")}
           </p>
+          {pet.accessories[0] && ITEMS_BY_ID[pet.accessories[0]] && (
+            <p className="note">{tr(`Wearing ${ITEMS_BY_ID[pet.accessories[0]].name.en}`, `Đang mặc ${ITEMS_BY_ID[pet.accessories[0]].name.vi}`)}</p>
+          )}
         </div>
         <span className="pill">{tr(`Today ${careToday}/2 care groups`, `Hôm nay ${careToday}/2 nhóm chăm sóc`)}</span>
       </div>
