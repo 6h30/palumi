@@ -28,6 +28,7 @@ export type ErrorCode =
   | "incubator-full"
   | "egg-not-ready"
   | "no-egg-job"
+  | "no-level-reward"
   | "bad-quantity"
   | "not-for-sale"
   | "single-item"
@@ -85,6 +86,7 @@ const TEXT: Record<ErrorCode, Text> = {
   "egg-unknown": () => ({ en: "This egg doesn't exist.", vi: "Trứng này không tồn tại." }),
   "incubator-full": () => ({ en: "Both incubator slots are busy.", vi: "Cả hai ngăn ấp đang bận." }),
   "egg-not-ready": () => ({ en: "The egg isn't ready yet.", vi: "Trứng chưa nở." }),
+  "no-level-reward": () => ({ en: "No new level to claim yet.", vi: "Chưa có cấp mới để nhận thưởng." }),
   "no-egg-job": () => ({ en: "Nothing is incubating there.", vi: "Ngăn ấp này đang trống." }),
   "bad-quantity": () => ({ en: "Invalid quantity.", vi: "Số lượng không hợp lệ." }),
   "not-for-sale": () => ({ en: "This item isn't for sale.", vi: "Vật phẩm này không bán." }),

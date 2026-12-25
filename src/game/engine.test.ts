@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createSave, type Save } from "./model";
 import {
   bathePet,
+  claimLevelReward,
+  houseLevel,
   buyItem,
   collectEgg,
   rollEgg,
@@ -282,5 +284,28 @@ describe("trứng ấp", () => {
     expect(rollEgg("egg-small", () => 0)).toBe("bucket-hat");
     expect(rollEgg("egg-small", () => 0.99)).toBe("bag");
     expect(rollEgg("khong-co", () => 0)).toBeNull();
+  });
+});
+
+describe("cấp của nhà", () => {
+  it("cấp tăng theo tổng quan hệ, và thưởng đúng một lần cho mỗi cấp", () => {
+    let save = createSave(T0, TZ, rnd);
+    save.wallet.coins = 0;
+    save.wallet.gems = 0;
+    expect(houseLevel(save)).toBe(1);
+    expect(claimLevelReward(save, T0, "x1").ok).toBe(false);
+
+    save.pets = [{ ...newHatched().save.pets[0], relationship: 45 }];
+    expect(houseLevel(save)).toBe(2);
+    const out = claimLevelReward(save, T0, "x2");
+    expect(out.ok).toBe(true);
+    if (out.ok) {
+      expect(out.value).toEqual({ levels: 1, coins: 40, gems: 1 });
+      expect(out.save.wallet.coins).toBe(40);
+      expect(out.save.wallet.gems).toBe(1);
+      expect(out.save.progress.levelClaimed).toBe(2);
+      const again = claimLevelReward(out.save, T0, "x3");
+      expect(again.ok).toBe(false);
+    }
   });
 });

@@ -7,6 +7,7 @@ import {
   GEM_TO_COIN,
   GROWTH,
   HOUSING,
+  HOUSE_LEVEL,
   INCUBATOR,
   MAX_OFFLINE_DECAY_MS,
   MOOD_COOLDOWN_MS,
@@ -603,6 +604,32 @@ export function buyItem(save: Save, now: number, itemId: string, qty: number, re
     if (err) return { error: err };
     s.inventory[itemId] = (s.inventory[itemId] ?? 0) + qty;
     return { value: undefined };
+  });
+}
+
+// ---------- Cấp của nhà ----------
+
+// Cấp hiện tại: 1 + tổng quan hệ của mọi bé chia cho mức mỗi cấp.
+export function houseLevel(save: Save): number {
+  const total = save.pets.reduce((sum, p) => sum + p.relationship, 0);
+  return 1 + Math.floor(total / HOUSE_LEVEL.relationshipPerLevel);
+}
+
+// Nhận thưởng cho mọi cấp chưa nhận từ lần trước.
+export function claimLevelReward(save: Save, now: number, requestId?: string): Outcome<{ levels: number; coins: number; gems: number }> {
+  return transact(save, now, requestId, (s) => {
+    const level = houseLevel(s);
+    const from = s.progress.levelClaimed;
+    if (level <= from) return { error: { code: "no-level-reward" } };
+    const levels = level - from;
+    const coins = levels * HOUSE_LEVEL.coinsPerLevel;
+    const gems = levels * HOUSE_LEVEL.gemsPerLevel;
+    s.wallet.coins += coins;
+    addLedger(s, now, "coins", coins, `House level ${level}`);
+    s.wallet.gems += gems;
+    addLedger(s, now, "gems", gems, `House level ${level}`);
+    s.progress.levelClaimed = level;
+    return { value: { levels, coins, gems } };
   });
 }
 

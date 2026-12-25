@@ -1,6 +1,7 @@
 ﻿import { useMemo } from "react";
 import { ITEMS_BY_ID, ROOMS, SPECIES_BY_ID } from "../config/catalog";
-import { cleanPoop, feedPet, greetingFor, isAsleep, visitPlace } from "../game/engine";
+import { claimLevelReward, cleanPoop, feedPet, greetingFor, houseLevel, isAsleep, visitPlace } from "../game/engine";
+import { HOUSE_LEVEL } from "../config/gameConfig";
 import { dayKey, formatClock } from "../game/time";
 import { useLang } from "../i18n/LangContext";
 import { ActivityIcon, Button, NeedPill, Panel, base, needStatus } from "./parts";
@@ -53,8 +54,38 @@ export function HomeScreen(props: ScreenProps) {
     if (out?.ok) notify(tr("Cleaned up.", "Đã dọn sạch."));
   };
 
+  const level = houseLevel(save);
+  const levelPending = level > save.progress.levelClaimed;
+
   return (
     <div className="home">
+      {levelPending && (
+        <div className="level-banner" role="status">
+          <span>
+            {tr(
+              `Your home reached level ${level}!`,
+              `Nhà của bạn đã lên cấp ${level}!`,
+            )}
+          </span>
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={() =>
+              void act((s, at) => claimLevelReward(s, at, requestKey("level", String(level), now))).then((out) => {
+                if (out?.ok && out.value)
+                  notify(
+                    tr(
+                      `Reward: ${out.value.coins} coins, ${out.value.gems} gem.`,
+                      `Thưởng: ${out.value.coins} xu, ${out.value.gems} kim cương.`,
+                    ),
+                  );
+              })
+            }
+          >
+            {tr(`Claim ${HOUSE_LEVEL.coinsPerLevel} coins`, `Nhận ${HOUSE_LEVEL.coinsPerLevel} xu`)}
+          </Button>
+        </div>
+      )}
       <div className="needs-row" aria-label={tr("Needs", "Nhu cầu")}>
         {(Object.keys(pet.needs) as (keyof typeof pet.needs)[]).map((k) => (
           <NeedPill key={k} need={k} value={pet.needs[k]} />

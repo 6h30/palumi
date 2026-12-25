@@ -106,6 +106,9 @@ export const INCUBATOR = {
   ] as { id: string; coins: number; hours: number; odds: Record<string, number> }[],
 };
 
+// Cấp của cả nhà: tổng quan hệ của mọi bé chia cho mức này. Mỗi cấp mới có thưởng.
+export const HOUSE_LEVEL = { relationshipPerLevel: 40, coinsPerLevel: 40, gemsPerLevel: 1 };
+
 export const RICE_COOKER = {
   incomePerCycle: 30,
   cycleMs: 24 * 60 * 60 * 1000,

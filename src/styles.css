@@ -1531,3 +1531,17 @@ select {
   padding: 8px;
   font-size: 0.85em;
 }
+
+/* Biểu ngữ lên cấp của nhà trên màn Home */
+.level-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #fff8ea;
+  border: 2px solid var(--sage);
+  font-weight: 700;
+}
