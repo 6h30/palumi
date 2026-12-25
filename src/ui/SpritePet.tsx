@@ -27,6 +27,32 @@ const TARGET_FEET = 0.945;
 // Thời lượng một lượt của clip chạy một lần (ms), theo JSON gốc.
 const ONE_SHOT_MS = 2400;
 
+
+// Vị trí đỉnh đầu của từng bé trong khung idle 512 px (đo từ alpha của khung 0): [x giữa đầu, y đỉnh đầu].
+// Dùng để đặt trang phục lên đầu bé. Đo lại nếu đổi tranh.
+export const HEAD_ANCHOR: Record<string, [number, number]> = {
+  "01-pink-rabbit": [275, 88],
+  "02-teal-cat": [193, 139],
+  "03-purple-cat": [255, 71],
+  "04-green-unicorn": [259, 150],
+  "05-yellow-penguin": [255, 191],
+  "06-blue-axolotl": [258, 159],
+  "07-banana": [278, 94],
+  "08-watermelon": [255, 142],
+  "09-tire": [256, 172],
+  "10-rice-cooker": [254, 86],
+};
+
+// Toạ độ đầu trong ô của bé (px), cùng hệ với SpritePet khi cùng size.
+export function headPoint(speciesId: string, size: number): { x: number; y: number } {
+  const frameSize = FRAME_SCALE * size;
+  const cx = CENTER_X[speciesId] ?? 0.5;
+  const left = size / 2 - cx * frameSize;
+  const top = TARGET_FEET * size - FEET_IN_FRAME * frameSize;
+  const [hx, hy] = HEAD_ANCHOR[speciesId] ?? [256, 100];
+  return { x: left + (hx * frameSize) / 512, y: top + (hy * frameSize) / 512 };
+}
+
 export const SPRITE_SPECIES = Object.keys(CENTER_X);
 
 export type SpriteClip = "idle" | "walk" | "jump-spin" | "wave";

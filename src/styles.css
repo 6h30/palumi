@@ -1492,3 +1492,12 @@ select {
   background: #fff8ea;
   cursor: pointer;
 }
+
+/* Trang phục đang mặc, vẽ trên đầu bé (đặt inline theo HEAD_ANCHOR) */
+.pet-outfit {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 3px 3px rgba(73, 60, 54, 0.3));
+}
