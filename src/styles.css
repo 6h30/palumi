@@ -1501,3 +1501,33 @@ select {
   transform: translateX(-50%);
   filter: drop-shadow(0 3px 3px rgba(73, 60, 54, 0.3));
 }
+
+/* Tủ đồ: khung xem trước bé */
+.wardrobe-stage {
+  position: relative;
+  margin: 0 auto;
+}
+
+.wardrobe-stage .pet-outfit {
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.odds {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: 0.9em;
+}
+
+/* Ô trang phục trong tủ đồ: icon trên, tên dưới */
+.wardrobe-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px;
+  font-size: 0.85em;
+}

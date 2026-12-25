@@ -1,12 +1,15 @@
 ﻿import { useState, type ReactNode } from "react";
-import { DEV_FREE_SPECIES, HOUSING, QUESTS, RICE_COOKER, GEM_TO_COIN, TRANSFER } from "../config/gameConfig";
-import { ITEMS, RARITY_LABEL, SPECIES, SPECIES_BY_ID, SAMPLE_NEIGHBORS, type ItemDef } from "../config/catalog";
+import type { Bi } from "../i18n/lang";
+import { DEV_FREE_SPECIES, HOUSING, INCUBATOR, QUESTS, RICE_COOKER, GEM_TO_COIN, TRANSFER } from "../config/gameConfig";
+import { ITEMS, ITEMS_BY_ID, OUTFIT_SLOT, RARITY_LABEL, SPECIES, SPECIES_BY_ID, SAMPLE_NEIGHBORS, type ItemDef } from "../config/catalog";
 import {
   buyExpansion,
   buyItem,
   buyPet,
+  collectEgg,
   collectRiceCooker,
   equipAccessory,
+  startEgg,
   exchangeGems,
   renamePet,
   setCompanion,
@@ -17,6 +20,8 @@ import { dayKey, nextDayResetAt, weekIndexOfDayKey, formatClock } from "../game/
 import { useLang } from "../i18n/LangContext";
 import { nameError as validateNameError } from "../i18n/errors";
 import { Button, Confirm, Icon, ItemIcon, NeedsGrid, Panel, PetPortrait, fmt } from "./parts";
+import { outfitDy } from "./PetActor";
+import { SpritePet, headPoint } from "./SpritePet";
 import { requestKey, type ScreenProps } from "./types";
 
 const BackRow = ({ onBack, title }: { onBack: () => void; title: string }) => {
@@ -34,7 +39,7 @@ const BackRow = ({ onBack, title }: { onBack: () => void; title: string }) => {
 
 // ---------- Cửa hàng ----------
 
-type ShopTab = "food" | "home" | "outfits";
+type ShopTab = "food" | "home" | "outfits" | "eggs";
 
 export function ShopScreen(props: ScreenProps) {
   const { save, act, busy, notify, now, go, activePetId } = props;
@@ -57,6 +62,7 @@ export function ShopScreen(props: ScreenProps) {
     { id: "food", label: tr("Food", "Thức ăn"), icon: "food" },
     { id: "home", label: tr("Home", "Nhà"), icon: "home" },
     { id: "outfits", label: tr("Outfits", "Trang phục"), icon: "shirt" },
+    { id: "eggs", label: tr("Eggs", "Trứng"), icon: "shop" },
   ];
 
   return (
@@ -138,6 +144,9 @@ export function ShopScreen(props: ScreenProps) {
           ) : (
             <p className="note">{tr("Adopt a pal first to try outfits.", "Nhận nuôi một bé để thử trang phục.")}</p>
           )}
+          <Button variant="ghost" block onClick={() => go("wardrobe")}>
+            {tr("Open wardrobe →", "Mở tủ đồ →")}
+          </Button>
           <ItemGrid
             items={accessories}
             owned={(id) => save.inventory[id] ?? 0}
@@ -189,6 +198,8 @@ export function ShopScreen(props: ScreenProps) {
         </div>
       )}
 
+      {tab === "eggs" && <EggPanel props={props} dressPetId={dressPet?.id ?? null} />}
+
       <Panel
         title={tr("Exchange gems", "Đổi kim cương")}
         note={tr(
@@ -223,6 +234,191 @@ export function ShopScreen(props: ScreenProps) {
       <Button variant="ghost" block onClick={() => go("pets")}>
         {tr("Get a new pal →", "Thêm bé mới →")}
       </Button>
+    </div>
+  );
+}
+
+const EGG_NAMES: Record<string, Bi> = {
+  "egg-small": { en: "Small egg", vi: "Trứng nhỏ" },
+  "egg-big": { en: "Big egg", vi: "Trứng lớn" },
+};
+
+// Thời gian còn lại dạng ngắn gọn.
+function fmtRemain(ms: number, lang: "en" | "vi"): string {
+  const mins = Math.max(0, Math.ceil(ms / 60_000));
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return lang === "en" ? `${h}h ${m}m` : `${h} giờ ${m} phút`;
+  }
+  return lang === "en" ? `${mins} min` : `${mins} phút`;
+}
+
+// Ấp trứng: trứng chỉ ra phụ kiện, có hẹn giờ và tỉ lệ công khai.
+function EggPanel({ props, dressPetId }: { props: ScreenProps; dressPetId: string | null }) {
+  const { save, act, busy, notify, now } = props;
+  const { lang, tr } = useLang();
+  const jobs = save.incubator.jobs;
+  const full = jobs.length >= INCUBATOR.slots;
+
+  const collect = (index: number) => {
+    void act((s, at) => collectEgg(s, at, index, Math.random, requestKey("collect", String(index), now))).then((out) => {
+      if (!out?.ok || !out.value) return;
+      const item = ITEMS_BY_ID[out.value.itemId];
+      const name = item?.name[lang] ?? out.value.itemId;
+      notify(
+        out.value.refund > 0
+          ? tr(`${name} was already yours. Got ${out.value.refund} coins instead.`, `${name} bạn đã có. Đổi được ${out.value.refund} xu.`)
+          : tr(`You got ${name}!`, `Bạn nhận được ${name}!`),
+      );
+    });
+  };
+
+  return (
+    <div className="stack-lg">
+      <Panel title={tr("Incubator", "Ngăn ấp")} note={tr(`${jobs.length} of ${INCUBATOR.slots} busy`, `${jobs.length}/${INCUBATOR.slots} ngăn đang bận`)}>
+        <div className="product-grid">
+          {Array.from({ length: INCUBATOR.slots }, (_, i) => {
+            const job = jobs[i];
+            if (!job) {
+              return (
+                <article key={i} className="product">
+                  <p className="note">{tr("Empty", "Trống")}</p>
+                </article>
+              );
+            }
+            const ready = now >= job.readyAt;
+            return (
+              <article key={i} className="product">
+                <h3>{EGG_NAMES[job.eggId]?.[lang] ?? job.eggId}</h3>
+                <p className="price">{ready ? tr("Ready!", "Đã nở!") : tr(`Hatches in ${fmtRemain(job.readyAt - now, lang)}`, `Nở sau ${fmtRemain(job.readyAt - now, lang)}`)}</p>
+                <Button variant={ready ? "primary" : "soft"} block disabled={busy || !ready} onClick={() => collect(i)}>
+                  {tr("Open", "Mở")}
+                </Button>
+              </article>
+            );
+          })}
+        </div>
+      </Panel>
+
+      <div className="product-grid">
+        {INCUBATOR.eggs.map((egg) => (
+          <article key={egg.id} className="product">
+            <h3>{EGG_NAMES[egg.id]?.[lang] ?? egg.id}</h3>
+            <p className="price">
+              <Icon name="coin" size={18} />
+              {fmt(egg.coins)} · {tr(`${egg.hours}h`, `${egg.hours} giờ`)}
+            </p>
+            <ul className="odds">
+              {Object.entries(egg.odds).map(([itemId, pct]) => (
+                <li key={itemId}>
+                  {ITEMS_BY_ID[itemId]?.name[lang] ?? itemId}: {pct}%
+                </li>
+              ))}
+            </ul>
+            <Button variant="primary" block disabled={busy || full} onClick={() => void act((s, at) => startEgg(s, at, egg.id, requestKey("egg", egg.id, now))).then((out) => { if (out?.ok) notify(tr("Egg is incubating.", "Trứng đang ấp.")); })}>
+              {full ? tr("Both slots busy", "Hai ngăn đang bận") : tr(`Incubate · ${fmt(egg.coins)}`, `Ấp · ${fmt(egg.coins)}`)}
+            </Button>
+          </article>
+        ))}
+      </div>
+      <p className="note">
+        {tr(
+          "Eggs only hold outfits, never pals. Odds are shown above. A repeat outfit turns into half its coin price.",
+          "Trứng chỉ ra trang phục, không ra bé. Tỉ lệ ghi ngay trên. Món trùng được đổi thành một nửa giá xu.",
+        )}
+      </p>
+      {dressPetId === null && <p className="note">{tr("Adopt a pal to dress them.", "Nhận nuôi một bé để mặc đồ.")}</p>}
+    </div>
+  );
+}
+
+// Tủ đồ: xem trước bé và mặc từng món theo chỗ mặc.
+export function WardrobeScreen(props: ScreenProps) {
+  const { save, act, busy, notify, go, activePetId } = props;
+  const { lang, tr } = useLang();
+  const pet = save.pets.find((p) => p.id === (activePetId ?? save.companionId)) ?? save.pets[0];
+
+  if (!pet) {
+    return (
+      <div className="stack-lg">
+        <BackRow onBack={() => go("shop")} title={tr("Wardrobe", "Tủ đồ")} />
+        <p className="note">{tr("Adopt a pal first.", "Nhận nuôi một bé trước.")}</p>
+      </div>
+    );
+  }
+
+  const PREVIEW = 240;
+  const worn = pet.accessories[0] ?? null;
+  const owned = Object.entries(save.inventory)
+    .filter(([id, count]) => count > 0 && ITEMS_BY_ID[id]?.kind === "accessory")
+    .map(([id]) => id);
+
+  const wear = (itemId: string | null) => {
+    void act((s, at) => equipAccessory(s, at, pet.id, itemId)).then((out) => {
+      if (!out?.ok) return;
+      notify(itemId ? tr("Outfit on.", "Đã mặc.") : tr("Outfit removed.", "Đã tháo."));
+    });
+  };
+
+  const px = Math.round(PREVIEW * 0.42);
+  const point = headPoint(pet.speciesId, PREVIEW);
+  const SLOTS: { id: "head" | "face" | "neck"; label: Bi }[] = [
+    { id: "head", label: { en: "Head", vi: "Đầu" } },
+    { id: "face", label: { en: "Face", vi: "Mặt" } },
+    { id: "neck", label: { en: "Neck", vi: "Cổ" } },
+  ];
+
+  return (
+    <div className="stack-lg">
+      <BackRow onBack={() => go("shop")} title={tr("Wardrobe", "Tủ đồ")} />
+      <div className="wardrobe-stage" style={{ width: PREVIEW, height: PREVIEW }} role="img" aria-label={tr(`${pet.name} wearing ${worn ?? "nothing"}`, `${pet.name} đang mặc ${worn ?? "không gì"}`)}>
+        <SpritePet speciesId={pet.speciesId} clip="idle" size={PREVIEW} />
+        {worn && ITEMS_BY_ID[worn] && (
+          <span className="pet-outfit" style={{ left: point.x, top: point.y + outfitDy(OUTFIT_SLOT[worn] ?? "head", px) }}>
+            <ItemIcon itemId={worn} size={px} />
+          </span>
+        )}
+      </div>
+      <p className="note" style={{ textAlign: "center" }}>
+        {worn && ITEMS_BY_ID[worn]
+          ? tr(`${pet.name} is wearing ${ITEMS_BY_ID[worn].name.en}.`, `${pet.name} đang mặc ${ITEMS_BY_ID[worn].name.vi}.`)
+          : tr(`${pet.name} is wearing nothing.`, `${pet.name} chưa mặc gì.`)}
+      </p>
+      {worn && (
+        <Button variant="ghost" block disabled={busy} onClick={() => wear(null)}>
+          {tr("Take off", "Tháo ra")}
+        </Button>
+      )}
+      {owned.length === 0 && (
+        <p className="note">{tr("No outfits yet. Buy them in the shop or open an egg.", "Chưa có trang phục. Mua ở cửa hàng hoặc mở trứng.")}</p>
+      )}
+      {SLOTS.map((slot) => {
+        const items = owned.filter((id) => (OUTFIT_SLOT[id] ?? "head") === slot.id);
+        if (items.length === 0) return null;
+        return (
+          <Panel key={slot.id} title={slot.label[lang]}>
+            <div className="product-grid">
+              {items.map((id) => {
+                const on = worn === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`item-btn wardrobe-item${on ? " item-on" : ""}`}
+                    aria-pressed={on}
+                    disabled={busy}
+                    onClick={() => wear(on ? null : id)}
+                  >
+                    <ItemIcon itemId={id} size={56} />
+                    <span>{ITEMS_BY_ID[id].name[lang]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </Panel>
+        );
+      })}
     </div>
   );
 }

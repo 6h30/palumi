@@ -24,6 +24,10 @@ export type ErrorCode =
   | "house-full"
   | "max-slots"
   | "item-unknown"
+  | "egg-unknown"
+  | "incubator-full"
+  | "egg-not-ready"
+  | "no-egg-job"
   | "bad-quantity"
   | "not-for-sale"
   | "single-item"
@@ -78,6 +82,10 @@ const TEXT: Record<ErrorCode, Text> = {
   "house-full": () => ({ en: "The house is full. Open more space first.", vi: "Nhà đã đầy chỗ. Hãy mở thêm chỗ trước." }),
   "max-slots": () => ({ en: "The house already has every space.", vi: "Nhà đã mở tối đa chỗ." }),
   "item-unknown": () => ({ en: "This item doesn't exist.", vi: "Vật phẩm không tồn tại." }),
+  "egg-unknown": () => ({ en: "This egg doesn't exist.", vi: "Trứng này không tồn tại." }),
+  "incubator-full": () => ({ en: "Both incubator slots are busy.", vi: "Cả hai ngăn ấp đang bận." }),
+  "egg-not-ready": () => ({ en: "The egg isn't ready yet.", vi: "Trứng chưa nở." }),
+  "no-egg-job": () => ({ en: "Nothing is incubating there.", vi: "Ngăn ấp này đang trống." }),
   "bad-quantity": () => ({ en: "Invalid quantity.", vi: "Số lượng không hợp lệ." }),
   "not-for-sale": () => ({ en: "This item isn't for sale.", vi: "Vật phẩm này không bán." }),
   "single-item": () => ({ en: "You can only buy one of these.", vi: "Chỉ mua một món này." }),

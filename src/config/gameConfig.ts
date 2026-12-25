@@ -86,6 +86,26 @@ export const SLIME_ODDS: Record<
   silly: { "01-pink-rabbit": 0.2, "02-teal-cat": 0.3, "03-purple-cat": 0.5 },
 };
 
+// Trứng ấp: chỉ ra phụ kiện, không ra bé. Tỉ lệ công khai ngay trong cửa hàng.
+// Trùng món đã có thì đổi thành xu (một nửa giá gốc), nên không bao giờ mất tiền.
+export const INCUBATOR = {
+  slots: 2,
+  eggs: [
+    {
+      id: "egg-small",
+      coins: 60,
+      hours: 1,
+      odds: { "bucket-hat": 20, "bow": 20, "scarf": 20, "sleep-cap": 20, "glasses": 10, "bag": 10 },
+    },
+    {
+      id: "egg-big",
+      coins: 150,
+      hours: 4,
+      odds: { "bucket-hat": 5, "bow": 5, "scarf": 5, "sleep-cap": 5, "glasses": 15, "bag": 15, "star-necklace": 25, "vest": 25 },
+    },
+  ] as { id: string; coins: number; hours: number; odds: Record<string, number> }[],
+};
+
 export const RICE_COOKER = {
   incomePerCycle: 30,
   cycleMs: 24 * 60 * 60 * 1000,

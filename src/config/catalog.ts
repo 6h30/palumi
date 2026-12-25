@@ -191,6 +191,18 @@ export const ITEMS: ItemDef[] = [
 
 export const ITEMS_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 
+// Chỗ mặc của từng phụ kiện trên người bé: đầu (đội), mặt (kính), cổ (khăn, túi, vòng, áo).
+export const OUTFIT_SLOT: Record<string, "head" | "face" | "neck"> = {
+  "bucket-hat": "head",
+  "sleep-cap": "head",
+  bow: "head",
+  glasses: "face",
+  scarf: "neck",
+  bag: "neck",
+  "star-necklace": "neck",
+  vest: "neck",
+};
+
 export interface RoomDef {
   id: "living-room" | "bedroom" | "bathroom" | "garden";
   name: Bi;

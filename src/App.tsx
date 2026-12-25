@@ -10,7 +10,7 @@ import { requestKey, type Act, type Screen } from "./ui/types";
 import { HomeScreen } from "./ui/HomeScreen";
 import { CareScreen, MoodScreen, PlayScreen } from "./ui/ActivityScreens";
 import { MiniGamesScreen } from "./ui/MiniGames";
-import { ShopScreen, PetsScreen, CollectionScreen, MemoriesScreen, QuestsScreen, NeighborsScreen } from "./ui/ManageScreens";
+import { ShopScreen, WardrobeScreen, PetsScreen, CollectionScreen, MemoriesScreen, QuestsScreen, NeighborsScreen } from "./ui/ManageScreens";
 import { SettingsScreen } from "./ui/SettingsScreen";
 import { PERSONALITY_LABEL, PERSONALITY_NOTE } from "./ui/labels";
 import { useLang } from "./i18n/LangContext";
@@ -182,6 +182,7 @@ export default function App() {
         {screen === "minigames" && <MiniGamesScreen {...props} />}
         {screen === "mood" && petForScreens && <MoodScreen {...props} pet={petForScreens} />}
         {screen === "shop" && <ShopScreen {...props} />}
+        {screen === "wardrobe" && <WardrobeScreen {...props} />}
         {screen === "pets" && <PetsScreen {...props} />}
         {screen === "collection" && <CollectionScreen {...props} />}
         {screen === "memories" && <MemoriesScreen {...props} />}

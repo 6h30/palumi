@@ -7,6 +7,7 @@ import {
   GEM_TO_COIN,
   GROWTH,
   HOUSING,
+  INCUBATOR,
   MAX_OFFLINE_DECAY_MS,
   MOOD_COOLDOWN_MS,
   NEED_START,
@@ -602,6 +603,55 @@ export function buyItem(save: Save, now: number, itemId: string, qty: number, re
     if (err) return { error: err };
     s.inventory[itemId] = (s.inventory[itemId] ?? 0) + qty;
     return { value: undefined };
+  });
+}
+
+// ---------- Trứng ấp ----------
+
+// Chọn một món theo tỉ lệ đã công khai. rnd trong [0, 1).
+export function rollEgg(eggId: string, rnd: Rng): string | null {
+  const egg = INCUBATOR.eggs.find((e) => e.id === eggId);
+  if (!egg) return null;
+  const entries = Object.entries(egg.odds);
+  const total = entries.reduce((sum, [, w]) => sum + w, 0);
+  let pick = rnd() * total;
+  for (const [itemId, w] of entries) {
+    if (pick < w) return itemId;
+    pick -= w;
+  }
+  return entries[entries.length - 1][0];
+}
+
+export function startEgg(save: Save, now: number, eggId: string, requestId?: string): Outcome {
+  return transact(save, now, requestId, (s) => {
+    const egg = INCUBATOR.eggs.find((e) => e.id === eggId);
+    if (!egg) return { error: { code: "egg-unknown" } };
+    if (s.incubator.jobs.length >= INCUBATOR.slots) return { error: { code: "incubator-full" } };
+    const err = spendCoins(s, now, egg.coins, `Egg ${eggId}`);
+    if (err) return { error: err };
+    s.incubator.jobs.push({ eggId, readyAt: now + egg.hours * 3_600_000 });
+    return { value: undefined };
+  });
+}
+
+// Mở trứng đã nở. Món trùng với đồ đã có được đổi thành một nửa giá xu.
+export function collectEgg(save: Save, now: number, index: number, rnd: Rng, requestId?: string): Outcome<{ itemId: string; refund: number }> {
+  return transact(save, now, requestId, (s) => {
+    const job = s.incubator.jobs[index];
+    if (!job) return { error: { code: "no-egg-job" } };
+    if (now < job.readyAt) return { error: { code: "egg-not-ready" } };
+    const itemId = rollEgg(job.eggId, rnd);
+    if (!itemId) return { error: { code: "egg-unknown" } };
+    s.incubator.jobs.splice(index, 1);
+    const owned = (s.inventory[itemId] ?? 0) > 0;
+    if (owned) {
+      const refund = Math.floor((ITEMS_BY_ID[itemId]?.coinPrice ?? 0) / 2);
+      s.wallet.coins += refund;
+      addLedger(s, now, "coins", refund, `Egg duplicate ${itemId}`);
+      return { value: { itemId, refund } };
+    }
+    s.inventory[itemId] = 1;
+    return { value: { itemId, refund: 0 } };
   });
 }
 

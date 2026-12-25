@@ -2,22 +2,18 @@
 import { randomSpeciesLine } from "../game/dialogue";
 import type { Pet } from "../game/model";
 import { useLang } from "../i18n/LangContext";
+import { OUTFIT_SLOT } from "../config/catalog";
 import { ItemIcon } from "./parts";
 import { SpritePet, headPoint, type SpriteClip } from "./SpritePet";
 
+// Vị trí dọc của trang phục theo chỗ mặc: đội đầu trên đỉnh, kính ngang mắt, khăn/vòng dưới đầu.
+export function outfitDy(slot: "head" | "face" | "neck", px: number): number {
+  return slot === "face" ? px * 0.05 : slot === "neck" ? px * 0.55 : -px * 0.5;
+}
+
 const TAP_CLIPS: SpriteClip[] = ["jump-spin", "wave"];
 
-// Chỗ mặc của từng phụ kiện trên người bé.
-const OUTFIT_SLOT: Record<string, "head" | "face" | "neck"> = {
-  "bucket-hat": "head",
-  "sleep-cap": "head",
-  bow: "head",
-  glasses: "face",
-  scarf: "neck",
-  bag: "neck",
-  "star-necklace": "neck",
-  vest: "neck",
-};
+
 
 // Kích thước pet trong phòng (px), lớn hơn 1,5 lần so với trước (220).
 const PET_SIZE = 330;
@@ -166,9 +162,7 @@ export function PetActor({ pet, asleep, reduceMotion, greeting }: Props) {
   const outfit = pet.accessories[0] ?? null;
   const head = headPoint(pet.speciesId, PET_SIZE);
   const OUTFIT_PX = Math.round(PET_SIZE * 0.42);
-  const slot = OUTFIT_SLOT[outfit ?? ""] ?? "head";
-  // Vị trí dọc theo từng chỗ mặc: đội đầu trên đỉnh, kính ngang mắt, khăn/vòng cổ dưới đầu.
-  const dy = slot === "face" ? OUTFIT_PX * 0.05 : slot === "neck" ? OUTFIT_PX * 0.55 : -OUTFIT_PX * 0.5;
+  const dy = outfitDy(OUTFIT_SLOT[outfit ?? ""] ?? "head", OUTFIT_PX);
 
   const classes = ["pet-actor"];
   if (walking && !asleep) classes.push("is-walking");

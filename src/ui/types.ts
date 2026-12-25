@@ -8,6 +8,7 @@ export type Screen =
   | "minigames"
   | "mood"
   | "shop"
+  | "wardrobe"
   | "pets"
   | "collection"
   | "memories"

@@ -81,6 +81,7 @@ export interface Save {
   collection: { met: string[] };
   flags: { slimeHatched: boolean };
   riceCooker: { stored: number; lastCycleAt: number | null };
+  incubator: { jobs: { eggId: string; readyAt: number }[] };
   freeMealAt: number | null;
   quests: { dayKey: string | null; done: Record<string, true> };
   dialogue: { recent: string[] };
@@ -128,6 +129,7 @@ export function createSave(now: number, tz: string, rnd: () => number = Math.ran
     collection: { met: [] },
     flags: { slimeHatched: false },
     riceCooker: { stored: 0, lastCycleAt: null },
+    incubator: { jobs: [] },
     freeMealAt: null,
     quests: { dayKey: null, done: {} },
     dialogue: { recent: [] },

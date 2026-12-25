@@ -1,8 +1,11 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createSave, type Save } from "./model";
 import {
   bathePet,
   buyItem,
+  collectEgg,
+  rollEgg,
+  startEgg,
   buyPet,
   exchangeGems,
   feedPet,
@@ -221,3 +224,63 @@ describe("kinh tế", () => {
   });
 });
 
+
+describe("trứng ấp", () => {
+  it("tỉ lệ mỗi trứng cộng đúng 100", async () => {
+    const { INCUBATOR } = await import("../config/gameConfig");
+    for (const egg of INCUBATOR.eggs) {
+      const total = Object.values(egg.odds).reduce((a, b) => a + b, 0);
+      expect(total).toBe(100);
+    }
+  });
+
+  it("trừ xu, xếp vào ngăn ấp, và từ chối khi đầy", () => {
+    let save = createSave(T0, TZ, rnd);
+    save.wallet.coins = 500;
+    const a = startEgg(save, T0, "egg-small");
+    expect(a.ok).toBe(true);
+    save = a.save;
+    expect(save.wallet.coins).toBe(440);
+    expect(save.incubator.jobs[0].readyAt).toBe(T0 + HOUR);
+    save = startEgg(save, T0, "egg-small").save;
+    const full = startEgg(save, T0, "egg-small");
+    expect(full.ok).toBe(false);
+    if (!full.ok) expect(full.error.code).toBe("incubator-full");
+  });
+
+  it("không cho mở trứng khi chưa nở, và mở được khi đã nở", () => {
+    let save = createSave(T0, TZ, rnd);
+    save.wallet.coins = 500;
+    save = startEgg(save, T0, "egg-small").save;
+    const early = collectEgg(save, T0 + HOUR / 2, 0, () => 0.5);
+    expect(early.ok).toBe(false);
+    const late = collectEgg(save, T0 + HOUR, 0, () => 0.5);
+    expect(late.ok).toBe(true);
+    if (late.ok) {
+      expect(late.save.incubator.jobs).toHaveLength(0);
+      expect(late.value?.itemId).toBeTruthy();
+    }
+  });
+
+  it("món trùng đổi thành nửa giá xu, không thêm vào kho", () => {
+    let save = createSave(T0, TZ, rnd);
+    save.wallet.coins = 500;
+    save.inventory["bow"] = 1;
+    save = startEgg(save, T0, "egg-small").save;
+    // rnd 0 chọn món đầu tiên của bảng: bucket-hat. Chỉnh để trúng nơ đã có.
+    const out = collectEgg(save, T0 + HOUR, 0, () => 0.2);
+    expect(out.ok).toBe(true);
+    if (out.ok) {
+      expect(out.value?.itemId).toBe("bow");
+      expect(out.value?.refund).toBe(40);
+      expect(out.save.inventory["bow"]).toBe(1);
+      expect(out.save.wallet.coins).toBe(500 - 60 + 40);
+    }
+  });
+
+  it("rollEgg chọn theo trọng số công khai", () => {
+    expect(rollEgg("egg-small", () => 0)).toBe("bucket-hat");
+    expect(rollEgg("egg-small", () => 0.99)).toBe("bag");
+    expect(rollEgg("khong-co", () => 0)).toBeNull();
+  });
+});
